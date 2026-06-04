@@ -277,6 +277,49 @@ class TreeBuilder:
                 self.ax.plot((thetacoor,thetacoor),(rcoor,rcoor),marker=marker,alpha=al,markersize=ns,color=cr,label=legendlabel)
             else:
                 self.ax.plot((thetacoor,thetacoor),(rcoor,rcoor),marker=marker,alpha=al,markersize=ns,color=cr)
+    
+    def highlightcladeringpolar(self,clades=[],ringcolors=[],ringalphas=[],ringlws=[],ringroffset=[],ringthetaoffset=[],labels=[],labelsize=[],labelstyle=[],labelcolors=[],labelalphas=[],labelva=[],labelha=[],labelboxcolors=[],labelboxedgecolors=[],labelboxalphas=[],labelboxpads=[],labelroffset=[],labelthetaoffset=[],labelpositions=[],ringsaturations=[],drawlabel=False):
+        if len(clades) == 0:
+            return
+        if len(ringcolors)==0: ringcolors = np.full(len(clades),"black")
+        if ringalphas==[]: ringalphas = np.full(len(clades),1)
+        if ringlws==[]: ringlws = np.full(len(clades),self.topologylw)
+        if ringsaturations==[]: ringsaturations = np.full(len(clades),1)
+        if labelpositions==[]: labelpositions = np.full(len(clades),"top")
+        if ringroffset==[]: ringroffset = np.full(len(clades),0)
+        if ringthetaoffset==[]: ringthetaoffset = np.full(len(clades),0)
+        if labelsize==[]: labelsize = np.full(len(clades),self.tiplabelsize)
+        if labelstyle==[]: labelstyle = ['normal' for i in range(len(clades))]
+        if labelcolors==[]: labelcolors = ['black' for i in range(len(clades))]
+        if labelalphas==[]: labelalphas = [1 for i in range(len(clades))]
+        if labelboxcolors==[]: labelboxcolors = ['none' for i in range(len(clades))]
+        if labelboxalphas==[]: labelboxalphas = [1 for i in range(len(clades))]
+        if labelboxpads==[]: labelboxpads = [1 for i in range(len(clades))]
+        if labelboxedgecolors==[]: labelboxedgecolors = ['none' for i in range(len(clades))]
+        if labelva==[]: labelva = np.full(len(clades),"center")
+        if labelha==[]: labelha = np.full(len(clades),self.tiplabelalign)
+        if labelroffset==[]: labelroffset = np.full(len(clades),0)
+        if labelthetaoffset==[]: labelthetaoffset = np.full(len(clades),0)
+        for clade,rcr,ral,rsa,rlw,ind,lpos in zip(clades,ringcolors,ringalphas,ringsaturations,ringlws,range(len(clades)),labelpositions):
+            if type(clade) is not str:
+                clade = self.tree.common_ancestor(*clade).name
+            thetacs = [self.allnodes_thetacoordinates[tip.name] for tip in findcladebyname(self.tree,clade).get_terminals()]
+            rcs = [self.allnodes_rcoordinates[tip.name] for tip in findcladebyname(self.tree,clade).get_terminals()]
+            r_ring = np.full(100,max(rcs)) + ringroffset[ind]
+            theta_ring = np.linspace(min(thetacs),max(thetacs),100) + ringthetaoffset[ind]
+            self.ax.plot(theta_ring, r_ring, color = adjust_saturation(rcr,rsa), alpha = ral, lw = rlw, label = labels[ind])
+            if not drawlabel: continue
+            thetacoor_text = np.mean([min(thetacs),max(thetacs)]) + labelthetaoffset[ind]
+            rcoor_text = r_ring[0] + labelroffset[ind]
+            angle=thetatovalue(thetacoor_text)
+            if angle <= 90 or angle > 270:
+                rotation = angle
+            else:
+                rotation = angle + 180
+            labelha_ = labelha[ind]
+            labelva_ = labelva[ind]
+            self.ax.text(thetacoor_text,rcoor_text,labels[ind],rotation=rotation,rotation_mode='anchor',ha=labelha_,fontsize=labelsize[ind],style=labelstyle[ind],color=labelcolors[ind],alpha=labelalphas[ind],va=labelva_,bbox={'facecolor':labelboxcolors[ind],'alpha': labelboxalphas[ind],'pad':labelboxpads[ind],'edgecolor':labelboxedgecolors[ind]})
+    
     def highlightcladepolar(self,clades=[],facecolors=[],alphas=[],lws=[],gradual=False,leftoffset=None,rightoffset=None,bottomoffset=None,topoffset=None,labels=[],labelsize=None,labelstyle=None,labelcolors=[],labelalphas=[],labelva='center',labelha='center',labelrt=None,labelboxcolors=[],labelboxedgecolors=[],labelboxalphas=[],labelboxpads=[],labelxoffset=None,labelyoffset=None,convexhull=False,saturations=[],convexalpha=None,convexsmoothness=100,labelpositions=[]):
         if len(clades) == 0:
             return
@@ -379,7 +422,8 @@ class TreeBuilder:
                     if self.tiplabelalign == 'right': labelalign_ = 'left'
                 if labelrt is not None: rotation = labelrt
                 if labelha is not None: labelalign_ = labelha
-                self.ax.text(thetacoor_text,rcoor_text,labels[ind],rotation=rotation,rotation_mode='anchor',ha=labelalign_,fontsize=labelsize[ind],style=labelstyle[ind],color=labelcolors[ind],alpha=labelalphas[ind],va=labelva,bbox={'facecolor':labelboxcolors[ind],'alpha': labelboxalphas[ind],'pad':labelboxpads[ind],'edgecolor':labelboxedgecolors[ind]})
+                if labelva is not None: labelalign_va = labelva
+                self.ax.text(thetacoor_text,rcoor_text,labels[ind],rotation=rotation,rotation_mode='anchor',ha=labelalign_,fontsize=labelsize[ind],style=labelstyle[ind],color=labelcolors[ind],alpha=labelalphas[ind],va=labelalign_va,bbox={'facecolor':labelboxcolors[ind],'alpha': labelboxalphas[ind],'pad':labelboxpads[ind],'edgecolor':labelboxedgecolors[ind]})
 
     def basicdraw(self,log="Plotting tree"):
         logging.info(log)
@@ -820,6 +864,7 @@ class TreeBuilder:
             ycoordi,y2 = 0,0
         if inipoint!=endpoint:
             if scalelw is None: slw = self.topologylw
+            else: slw = scalelw
             x1,y1 = inipoint
             x2,y2 = endpoint
             self.ax.plot((x1,x2),(y1,y2),color=scalecolor,linewidth=slw)
@@ -911,13 +956,13 @@ class TreeBuilder:
             else:
                 self.ax.text(self.allnodes_xcoordinates[node]+self.Total_length*textxoffset,self.allnodes_ycoordinates[node]+len(self.tips)*textyoffset,text,ha='left',va='center',fontsize=textsize,alpha=textalpha,fontstyle=textstyle,color=textcolor)
 
-    def addtext2nodepolar(self,nodedic,textthetaoffset=0,textroffset=0,textsize=5,textalpha=1,textstyle='normal',textcolor='k',decimal=None):
+    def addtext2nodepolar(self,nodedic,textthetaoffset=0,textroffset=0,textsize=5,textalpha=1,textstyle='normal',textcolor='k',decimal=None,ha='left',va='center'):
         logging.info("Adding text to node")
         for node,text in nodedic.items():
             if decimal is not None:
-                self.ax.text(self.allnodes_thetacoordinates[node]+len(self.tips)*textthetaoffset,self.allnodes_rcoordinates[node]+self.Total_length*textroffset,format(float(text), f".{decimal}f"),ha='left',va='center',fontsize=textsize,alpha=textalpha,fontstyle=textstyle,color=textcolor)
+                self.ax.text(self.allnodes_thetacoordinates[node]+len(self.tips)*textthetaoffset,self.allnodes_rcoordinates[node]+self.Total_length*textroffset,format(float(text), f".{decimal}f"),ha=ha,va=va,fontsize=textsize,alpha=textalpha,fontstyle=textstyle,color=textcolor)
             else:
-                self.ax.text(self.allnodes_thetacoordinates[node]+len(self.tips)*textthetaoffset,self.allnodes_rcoordinates[node]+self.Total_length*textroffset,text,ha='left',va='center',fontsize=textsize,alpha=textalpha,fontstyle=textstyle,color=textcolor)
+                self.ax.text(self.allnodes_thetacoordinates[node]+len(self.tips)*textthetaoffset,self.allnodes_rcoordinates[node]+self.Total_length*textroffset,text,ha=ha,va=va,fontsize=textsize,alpha=textalpha,fontstyle=textstyle,color=textcolor)
 
     def addextranodes(self,nodenames,marker='x',markersize=5,markercolor='k',markeralpha=1,labels=None,labelxoffset=0.1,labelyoffset=0.1,fontsize=15,labelalpha=1,fontstyle='normal',labelcolor='k'):
         if labels is not None:
