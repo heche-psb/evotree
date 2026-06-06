@@ -473,6 +473,49 @@ class TreeBuilder:
                 self.ax.plot((xcoor,xcoor),(ycoor,ycoor),marker=marker,alpha=al,markersize=ns,color=cr,label=legendlabel)
             else:
                 self.ax.plot((xcoor,xcoor),(ycoor,ycoor),marker=marker,alpha=al,markersize=ns,color=cr)
+    
+    def highlightclade_strip(self,clades=[],stripcolors=[],stripalphas=[],stripsaturations=[],striplws=[],stripxoffset=[],stripyoffset=[],striplabels=[],striplabelsizes=[],striplabelstyles=[],striplabelcolors=[],striplabelalphas=[],striplabelva=[],striplabelha=[],striplabelrt=[],striplabelboxcolors=[],striplabelboxedgecolors=[],striplabelboxalphas=[],striplabelboxpads=[],striplabelxoffset=[],striplabelyoffset=[],striplabelsweight=[]):
+        if len(clades) == 0: return
+        if stripcolors == []: stripcolors = np.full(len(clades),'gray')
+        if stripalphas == []: stripalphas = np.full(len(clades),1)
+        if stripsaturations == []: stripsaturations = np.full(len(clades),1)
+        if striplws == []: striplws = np.full(len(clades),self.topologylw)
+        if stripxoffset == []: stripxoffset = np.full(len(clades),0)
+        if stripyoffset == []: stripyoffset = np.full(len(clades),0)
+        if striplabelsizes == []: striplabelsizes = np.full(len(clades),self.tiplabelsize)
+        if striplabelstyles == []: striplabelstyles = np.full(len(clades),'normal')
+        if striplabelcolors == []: striplabelcolors = np.full(len(clades),'black')
+        if striplabelalphas == []: striplabelalphas = np.full(len(clades),1)
+        if striplabelva == []: striplabelva = np.full(len(clades),'center')
+        if striplabelha == []: striplabelha = np.full(len(clades),'center')
+        if striplabelrt == []: striplabelrt = np.full(len(clades),None)
+        if striplabelboxcolors == []: striplabelboxcolors = np.full(len(clades),'none')
+        if striplabelboxedgecolors == []: striplabelboxedgecolors = np.full(len(clades),'none')
+        if striplabelboxalphas == []: striplabelboxalphas = np.full(len(clades),1)
+        if striplabelboxpads == []: striplabelboxpads = np.full(len(clades),1)
+        if striplabelxoffset == []: striplabelxoffset = np.full(len(clades),0)
+        if striplabelyoffset == []: striplabelyoffset = np.full(len(clades),0)
+        if striplabelsweight == []: striplabelsweight = np.full(len(clades),'normal')
+        for clade,scr,al,sa,lw,ind in zip(clades,stripcolors,stripalphas,stripsaturations,striplws,range(len(clades))):
+            if type(clade) is not str:
+                try:
+                    clade = self.tree.common_ancestor(*clade).name
+                except ValueError as e:
+                    print("Error finding common ancestor for:",*clade)
+                    continue
+            xcs = [self.allnodes_xcoordinates[tip.name] for tip in findcladebyname(self.tree,clade).get_terminals()]
+            if self.brcaslen: xcs = [self.maxi_depth for tip in findcladebyname(self.tree,clade).get_terminals()]
+            ycs = [self.allnodes_ycoordinates[tip.name] for tip in findcladebyname(self.tree,clade).get_terminals()]
+            xcoor_ = np.array([max(xcs),max(xcs)]) + stripxoffset[ind]
+            ycoor_ = np.array([min(ycs),max(ycs)]) + stripyoffset[ind]
+            if len(striplabels) != 0:
+                self.ax.plot(xcoor_,ycoor_,color=adjust_saturation(scr,sa),alpha=al,lw=lw,label=striplabels[ind])
+                xcoor_text = np.mean(xcoor_) + striplabelxoffset[ind]
+                ycoor_text = np.mean(ycoor_) + striplabelyoffset[ind]
+                self.ax.text(xcoor_text,ycoor_text,striplabels[ind],fontsize=striplabelsizes[ind],style=striplabelstyles[ind],color=striplabelcolors[ind],alpha=striplabelalphas[ind],va=striplabelva[ind],ha=striplabelha[ind],rotation=striplabelrt[ind],fontweight=striplabelsweight[ind],bbox={'facecolor':striplabelboxcolors[ind],'alpha': striplabelboxalphas[ind],'pad':striplabelboxpads[ind],'edgecolor':striplabelboxedgecolors[ind]}) 
+            else:
+                self.ax.plot(xcoor_,ycoor_,color=adjust_saturation(scr,sa),alpha=al,lw=lw)
+
     def highlightclade(self,clades=[],facecolors=[],alphas=[],saturations=[],lws=[],gradual=True,leftoffset=None,rightoffset=0.01,bottomoffset=-0.01,topoffset=0.02,labels=[],labelsize=None,labelstyle=None,labelcolors=[],labelalphas=[],labelva='center',labelha='center',labelrt=None,labelboxcolors=[],labelboxedgecolors=[],labelboxalphas=[],labelboxpads=[],labelxoffset=None,labelyoffset=None,labelpositions=[]):
         if len(clades) == 0:
             return
