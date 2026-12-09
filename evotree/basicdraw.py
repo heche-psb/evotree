@@ -401,7 +401,7 @@ class TreeBuilder:
                 if labelxoffset is not None:
                     if self.brcaslen: rcoor_text += labelxoffset*self.maxi_depth
                     else: rcoor_text += labelxoffset*self.Total_length
-                if lpos is 'bottom': thetacoor_text = thetacoor
+                if lpos == 'bottom': thetacoor_text = thetacoor
                 else: thetacoor_text = thetacoor+height
                 if labelyoffset is not None: thetacoor_text += labelyoffset*(self.endtheta-self.starttheta)
                 if labelsize is None: labelsize = [self.tiplabelsize for i in range(len(clades))]
@@ -1289,52 +1289,32 @@ def recursiongetycor(children,tips_ycor):
         return (child2_ycoor+child1_ycoor)/2
 
 def polarrecursionuntilalltip(node,thetacoordinate,tips_thetacoordinates,clade_size,persp_theta):
-    child1,child2 = findfirstchildren(node)
-    if child1.is_terminal():
-        thetacoordinate +=persp_theta
-        tips_thetacoordinates[child1.name] = thetacoordinate
-    if child2.is_terminal():
-        thetacoordinate +=persp_theta
-        tips_thetacoordinates[child2.name] = thetacoordinate
-    if child1.is_terminal() and child2.is_terminal():
+    children = node.clades
+    for child in children:
+        if child.is_terminal():
+            thetacoordinate +=persp_theta
+            tips_thetacoordinates[child.name] = thetacoordinate
+    internal_children = [child for child in children if not child.is_terminal()]
+    if not internal_children:
         return thetacoordinate,tips_thetacoordinates
-    if child1.is_terminal() and not child2.is_terminal():
-        return polarrecursionuntilalltip(child2,thetacoordinate,tips_thetacoordinates,clade_size,persp_theta)
-    if not child1.is_terminal() and child2.is_terminal():
-        return polarrecursionuntilalltip(child1,thetacoordinate,tips_thetacoordinates,clade_size,persp_theta)
-    if not child1.is_terminal() and not child2.is_terminal():
-        if clade_size[child1.name] <= clade_size[child2.name]:
-            thetacoordinate,tips_thetacoordinates = polarrecursionuntilalltip(child1,thetacoordinate,tips_thetacoordinates,clade_size,persp_theta)
-            thetacoordinate,tips_thetacoordinates = polarrecursionuntilalltip(child2,thetacoordinate,tips_thetacoordinates,clade_size,persp_theta)
-            return thetacoordinate,tips_thetacoordinates
-        else:
-            thetacoordinate,tips_thetacoordinates = polarrecursionuntilalltip(child2,thetacoordinate,tips_thetacoordinates,clade_size,persp_theta)
-            thetacoordinate,tips_thetacoordinates = polarrecursionuntilalltip(child1,thetacoordinate,tips_thetacoordinates,clade_size,persp_theta)
-            return thetacoordinate,tips_thetacoordinates
+    internal_children = sorted(internal_children,key=lambda child: clade_size[child.name])
+    for child in internal_children:
+        thetacoordinate,tips_thetacoordinates = polarrecursionuntilalltip(child,thetacoordinate,tips_thetacoordinates,clade_size,persp_theta)
+    return thetacoordinate,tips_thetacoordinates
 
 def recursionuntilalltip(node,ycoordinate,tips_ycoordinates,clade_size):
-    child1,child2 = findfirstchildren(node)
-    if child1.is_terminal():
-        ycoordinate +=1
-        tips_ycoordinates[child1.name] = ycoordinate
-    if child2.is_terminal():
-        ycoordinate +=1
-        tips_ycoordinates[child2.name] = ycoordinate
-    if child1.is_terminal() and child2.is_terminal():
-        return ycoordinate,tips_ycoordinates
-    if child1.is_terminal() and not child2.is_terminal():
-        return recursionuntilalltip(child2,ycoordinate,tips_ycoordinates,clade_size)
-    if not child1.is_terminal() and child2.is_terminal():
-        return recursionuntilalltip(child1,ycoordinate,tips_ycoordinates,clade_size)
-    if not child1.is_terminal() and not child2.is_terminal():
-        if clade_size[child1.name] <= clade_size[child2.name]:
-            ycoordinate,tips_ycoordinates = recursionuntilalltip(child1,ycoordinate,tips_ycoordinates,clade_size)
-            ycoordinate,tips_ycoordinates = recursionuntilalltip(child2,ycoordinate,tips_ycoordinates,clade_size)
-            return ycoordinate,tips_ycoordinates
-        else:
-            ycoordinate,tips_ycoordinates = recursionuntilalltip(child2,ycoordinate,tips_ycoordinates,clade_size)
-            ycoordinate,tips_ycoordinates = recursionuntilalltip(child1,ycoordinate,tips_ycoordinates,clade_size)
-            return ycoordinate,tips_ycoordinates 
+    children = node.clades
+    for child in children:
+        if child.is_terminal():
+            ycoordinate += 1
+            tips_ycoordinates[child.name] = ycoordinate
+    internal_children = [child for child in children if not child.is_terminal()]
+    if not internal_children:
+        return ycoordinate, tips_ycoordinates
+    internal_children = sorted(internal_children,key=lambda child: clade_size[child.name])
+    for child in internal_children:
+        ycoordinate, tips_ycoordinates = recursionuntilalltip(child,ycoordinate,tips_ycoordinates,clade_size)
+    return ycoordinate, tips_ycoordinates
 
 def findfirstchildren(node):
     Depths = node.depths(unit_branch_lengths=True)
