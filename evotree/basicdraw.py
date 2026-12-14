@@ -948,11 +948,12 @@ class TreeBuilder:
                     break
                 left_bound = boundary
         if adjusty: self.ax.set_ylim(Ymin-scaler_y,Ymax+scaler_y)
-    def drawwgdpolar(self,wgd=None,cr='r',al=0.6,lw=4,addlegend=False,legendlabel=None):
-        if wgd is None:
+    def drawwgdpolar(self,wgd=None,wgdobject=None,cr='r',al=0.6,lw=4,addlegend=False,legendlabel=None):
+        if wgd is None and wgdobject is None:
             return
         logging.info("Adding WGD")
-        df = pd.read_csv(wgd,header=0,index_col=None,sep='\t').drop_duplicates(subset=['WGD ID'])
+        if wgd is not None: df = pd.read_csv(wgd,header=0,index_col=None,sep='\t').drop_duplicates(subset=['WGD ID'])
+        else: df = wgdobject
         self.allnodes_thetacoordinates = {**self.nodes_thetacoordinates,**self.tips_thetacoordinates}
         for fullsp,hcr,ind in zip(df["Full_Species"],df["90% HCR"],range(df.shape[0])):
             sps = fullsp.split(", ")
